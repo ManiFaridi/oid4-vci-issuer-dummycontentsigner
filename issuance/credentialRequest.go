@@ -3,7 +3,6 @@ package issuance
 import (
 	"context"
 	"encoding/json"
-	"errors"
 	"fmt"
 	"log"
 	"time"
@@ -55,7 +54,7 @@ func CredentialRequest(conf config.Config, registry *tenant.Registry, storage Is
 			_, ok := registry.Get(req.TenantId)
 
 			if !ok {
-				return nil, errors.New(fmt.Sprintf("cannot prepare credential, tenant %s not reqistered", req.TenantId))
+				return nil, fmt.Errorf("cannot prepare credential, tenant %s not reqistered", req.TenantId)
 			}
 			// Validate the full issuance contract before allocating an offer/code.
 			if _, err := prepareCredential(req.Payload, req.Identifier, time.Now()); err != nil {

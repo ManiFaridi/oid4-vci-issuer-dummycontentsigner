@@ -12,7 +12,6 @@ import (
 	messaging "github.com/eclipse-xfsc/nats-message-library"
 	"github.com/eclipse-xfsc/nats-message-library/common"
 	"github.com/eclipse-xfsc/oid4-vci-issuer-dummycontentsigner/metadata"
-	issuance "github.com/eclipse-xfsc/oid4-vci-issuer-service/pkg/messaging"
 	"github.com/eclipse-xfsc/oid4-vci-vp-library/model/credential"
 	"github.com/google/uuid"
 )
@@ -74,68 +73,6 @@ func createCredential() (offer *credential.CredentialOffer, err error) {
 	return &rep.Offer, nil
 }
 
-var issueCredentialClient cloudeventprovider.CloudEventProvider
-
-func issueCredential(offering *credential.CredentialOffer) (err error) {
-
-	if issueCredentialClient == nil {
-
-		issueCredentialClient, err = cloudeventprovider.New(
-			cloudeventprovider.Config{Protocol: cloudeventprovider.ProtocolTypeNats, Settings: cloudeventprovider.NatsConfig{
-				Url:          "nats://localhost:4222",
-				TimeoutInSec: time.Hour,
-			}},
-			cloudeventprovider.ConnectionTypeReq,
-			"issuer.dummycontentsigner.issue",
-		)
-
-		if err != nil {
-			panic(err)
-		}
-	}
-
-	param, err := offering.GetOfferParameters()
-
-	if err != nil {
-		fmt.Println(err.Error())
-		return err
-	}
-
-	req := issuance.IssuanceModuleReq{
-		Request: common.Request{
-			TenantId:  "tenant_space",
-			RequestId: uuid.NewString(),
-		},
-		Code:   param.Grants.PreAuthorizedCode.PreAuthorizedCode,
-		Holder: "test",
-	}
-
-	b, _ := json.Marshal(req)
-
-	testEvent, _ := cloudeventprovider.NewEvent("test-issuer", "issuance", b)
-
-	ev, err := issueCredentialClient.RequestCtx(context.Background(), testEvent)
-
-	if err != nil {
-		fmt.Println(err.Error())
-		return err
-	}
-
-	var rep issuance.IssuanceModuleRep
-
-	err = json.Unmarshal(ev.Data(), &rep)
-
-	if err != nil {
-		fmt.Println(err.Error())
-		return err
-	}
-
-	fmt.Println(rep.Credential)
-
-	return nil
-
-}
-
 func main() {
 
 	reader := bufio.NewReader(os.Stdin)
@@ -148,13 +85,6 @@ func main() {
 			continue
 		}
 
-		//issue it
-
-		/*err = issueCredential(offer)
-		if err != nil {
-			reader.ReadString('\n')
-			continue
-		}*/
 		reader.ReadString('\n')
 	}
 }
