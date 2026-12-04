@@ -21,35 +21,11 @@ import (
 )
 
 func createCredential(code string, payload map[string]interface{}, storage IssuanceStorage, identifier string) error {
-	var credJson = make(map[string]interface{})
-
-	credJson = map[string]interface{}{
-		"@context": []string{
-			"https://www.w3.org/2018/credentials/v1",
-			"https://w3id.org/security/suites/jws-2020/v1",
-			"https://schema.org",
-		},
-		"issuanceDate": "2022-06-02T17:24:05.032533+03:00",
-	}
-
-	credJson["credentialSubject"] = payload
-
-	if identifier == metadata.CredentialIdentifier2 {
-		credJson["format"] = "dc+sd-jwt"
-		credJson["type"] = []string{"VerifiableCredential", "SDJWTCredential"}
-	} else {
-		credJson["format"] = "ldp_vc"
-		credJson["issuanceDate"] = time.Now().Format(time.RFC3339)
-		credJson["type"] = []string{"VerifiableCredential", "DeveloperCredential"}
-	}
-
-	err := storage.AddCredential(code, credJson)
-
+	credential, err := prepareCredential(payload, identifier, time.Now())
 	if err != nil {
 		return err
 	}
-
-	return nil
+	return storage.AddCredential(code, credential)
 }
 
 func CredentialRequest(conf config.Config, registry *tenant.Registry, storage IssuanceStorage) {
@@ -80,6 +56,10 @@ func CredentialRequest(conf config.Config, registry *tenant.Registry, storage Is
 
 			if !ok {
 				return nil, errors.New(fmt.Sprintf("cannot prepare credential, tenant %s not reqistered", req.TenantId))
+			}
+			// Validate the full issuance contract before allocating an offer/code.
+			if _, err := prepareCredential(req.Payload, req.Identifier, time.Now()); err != nil {
+				return nil, err
 			}
 
 			reply := messaging.IssuanceReply{

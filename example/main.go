@@ -45,7 +45,7 @@ func createCredential() (offer *credential.CredentialOffer, err error) {
 			"given_name":  "test",
 			"family_name": "test",
 		},
-		Identifier: metadata.Credential_Identifier,
+		Identifier: metadata.CredentialIdentifier,
 	}
 
 	b, _ := json.Marshal(req)
@@ -106,7 +106,7 @@ func issueCredential(offering *credential.CredentialOffer) (err error) {
 			TenantId:  "tenant_space",
 			RequestId: uuid.NewString(),
 		},
-		Code:   param.Grants.PreAuthorizedCode.PreAuthorizationCode,
+		Code:   param.Grants.PreAuthorizedCode.PreAuthorizedCode,
 		Holder: "test",
 	}
 
